@@ -1,0 +1,7 @@
+[Unit]
+Description=Quello daily fleet report email
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/quello/quello.env
+ExecStart=/bin/sh -c '/usr/bin/python3 /usr/local/lib/quello/fleet_report.py --hours 24 | /usr/local/lib/quello/alert.sh --stdin "Daily fleet report"'

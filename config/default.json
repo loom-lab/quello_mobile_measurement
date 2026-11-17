@@ -1,0 +1,52 @@
+{
+  "config_version": "2026-11-17.1",
+
+  "home_base": { "lat": 42.7251, "lng": -84.4791, "radius_m": 300 },
+
+  "msak": {
+    "host": null,
+    "ws_port": 8080,
+    "wss_port": 4443,
+    "udp_port": 1053,
+    "scheme": "ws"
+  },
+
+  "schedule": {
+    "home_parked": { "light_min": 120, "heavy_min": 1440 },
+    "away_parked": { "light_min": 30,  "heavy_min": 240 },
+    "moving":      { "light_min": 10,  "heavy_min": 90 }
+  },
+
+  "tests": {
+    "heavy":   { "streams": 4, "duration_s": 10, "cc": "bbr", "download": true, "upload": true },
+    "light":   { "streams": 1, "duration_s": 3,  "cc": "bbr", "download": true, "upload": true },
+    "latency": { "duration_s": 5 }
+  },
+
+  "power": {
+    "on_battery_scale": 2.0,
+    "low_pct": 30,
+    "low_scale": 4.0,
+    "critical_pct": 15,
+    "min_pct_heavy_unplugged": 60,
+    "max_battery_temp_c": 45.0
+  },
+
+  "satellite": { "on_ntn": "latency_only" },
+
+  "paths": [
+    { "label": "cellular", "transport": "cellular" }
+  ],
+
+  "ran": { "idle_min_moving": 2, "idle_min_parked": 30, "during_test_ms": 1000 },
+
+  "battery_log": { "charging_min": 5, "unplugged_min": 15 },
+
+  "motion": { "moving_speed_mps": 3.0, "moving_displacement_m": 250, "vehicle_activity_valid_min": 10 },
+
+  "upload": { "min_interval_min": 30, "rotate_kb": 2048, "keep_sent_days": 30 },
+
+  "data_budget": { "monthly_mb": 20000, "heavy_stop_frac": 0.8 },
+
+  "config_refresh_min": 360
+}

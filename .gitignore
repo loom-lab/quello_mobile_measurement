@@ -1,0 +1,20 @@
+# Secrets: per-phone provisioning files contain upload tokens
+*.env
+!server/deploy/quello.env.example
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.apk
+# Built from probe/ by tools/build-probe.sh
+android/app/src/main/jniLibs/
+
+# Go
+server/quello-ingest
+probe/qmsak
+
+.DS_Store
+__pycache__/

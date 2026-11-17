@@ -1,0 +1,7 @@
+[Unit]
+Description=Quello watchdog: health checks, restarts, fleet staleness, email alerts
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/quello/quello.env
+ExecStart=/usr/local/lib/quello/watchdog.sh

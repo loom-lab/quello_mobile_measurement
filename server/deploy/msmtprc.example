@@ -1,0 +1,17 @@
+# /etc/msmtprc — system-wide SMTP relay used by `sendmail` (package msmtp-mta).
+# chmod 600, owned by root. For Gmail, create an App Password
+# (Google Account → Security → 2-Step Verification → App passwords).
+defaults
+auth           on
+tls            on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+logfile        /var/log/msmtp.log
+
+account        alerts
+host           smtp.gmail.com
+port           587
+from           your-sending-account@gmail.com
+user           your-sending-account@gmail.com
+password       REPLACE_WITH_APP_PASSWORD
+
+account default : alerts

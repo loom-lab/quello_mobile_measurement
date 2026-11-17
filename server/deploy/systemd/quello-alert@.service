@@ -1,0 +1,6 @@
+[Unit]
+Description=Email alert: %i entered failed state
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/quello/alert.sh --unit %i "systemd gave up restarting %i" "systemd exhausted its automatic restarts for %i (StartLimitBurst reached). The watchdog timer will keep trying every 5 minutes and will email again if it cannot recover the service."

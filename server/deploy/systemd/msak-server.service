@@ -1,0 +1,36 @@
+[Unit]
+Description=M-Lab msak measurement server (throughput1 + latency1)
+After=network-online.target
+Wants=network-online.target
+# If systemd gives up restarting (start limit hit), email an alert.
+OnFailure=quello-alert@%n.service
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=quello
+Group=quello
+EnvironmentFile=-/etc/quello/quello.env
+# ws (cleartext) on 8080, wss (self-signed) on 4443, UDP latency on 1053.
+# Prometheus metrics bound to localhost only.
+ExecStart=/usr/local/bin/msak-server \
+  -ws_addr :${MSAK_WS_PORT} \
+  -wss_addr :${MSAK_WSS_PORT} \
+  -cert /etc/quello/tls/server.crt \
+  -key /etc/quello/tls/server.key \
+  -latency_addr :${MSAK_UDP_PORT} \
+  -datadir /var/lib/quello/msak \
+  -prometheusx.listen-address 127.0.0.1:9990
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/quello/msak
+
+[Install]
+WantedBy=multi-user.target
