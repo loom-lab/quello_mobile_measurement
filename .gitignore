@@ -18,3 +18,7 @@ probe/qmsak
 
 .DS_Store
 __pycache__/
+
+# IDE
+.idea/
+*.iml

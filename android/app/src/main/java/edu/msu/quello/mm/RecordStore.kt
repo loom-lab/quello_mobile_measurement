@@ -17,7 +17,7 @@ import java.util.zip.GZIPOutputStream
  * which the uploader sends; after the server acknowledges, files move to sent/
  * and are kept keep_sent_days as an on-phone backup.
  *
- *   spool/current.jsonl  ->  outbox/*.jsonl.gz  ->  sent/*.jsonl.gz
+ *   spool/current.jsonl  ->  outbox/<batch>.jsonl.gz  ->  sent/<batch>.jsonl.gz
  *                                             \->  rejected/ (server refused)
  */
 class RecordStore(ctx: Context) {
