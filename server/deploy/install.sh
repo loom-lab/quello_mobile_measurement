@@ -14,7 +14,7 @@ IP=${1:-}
 echo "== packages"
 apt-get update -qq
 # build-essential: msak-server uses cgo for TCP_INFO / congestion control.
-apt-get install -y -qq golang-go build-essential msmtp-mta curl openssl python3 ufw ca-certificates >/dev/null
+apt-get install -y -qq golang-go build-essential msmtp-mta curl openssl python3 ufw ca-certificates cron >/dev/null
 export PATH=/usr/local/go/bin:$PATH
 if ! go version 2>/dev/null | grep -qE 'go1\.(2[2-9]|[3-9][0-9])'; then
   echo "Ubuntu's Go is too old; installing Go 1.23 to /usr/local/go"
@@ -46,6 +46,8 @@ echo "== TLS"
 echo "== build binaries"
 export GOPATH=/root/go GOFLAGS=-mod=mod
 (cd "$REPO/server" && go build -trimpath -o /usr/local/bin/quello-ingest ./cmd/quello-ingest)
+# qmsak (the phones' test client) is also used by the hourly end-to-end check.
+(cd "$REPO/probe" && go build -trimpath -o /usr/local/bin/qmsak .)
 GOBIN=/usr/local/bin go install "github.com/m-lab/msak/cmd/msak-server@$MSAK_VERSION"
 
 echo "== kernel: BBR + socket buffers for high-throughput tests"
@@ -64,6 +66,7 @@ sysctl --system >/dev/null
 
 echo "== scripts and units"
 install -m 755 "$HERE/scripts/alert.sh" "$HERE/scripts/watchdog.sh" /usr/local/lib/quello/
+install -m 755 "$HERE/scripts/endpoint-check.sh" "$HERE/scripts/boot-check.sh" /usr/local/lib/quello/
 install -m 755 "$HERE/scripts/fleet_report.py" /usr/local/lib/quello/
 install -m 755 "$HERE/scripts/gen-cert.sh" "$HERE/scripts/add-device.sh" /usr/local/sbin/
 install -m 644 "$HERE"/systemd/*.service "$HERE"/systemd/*.timer /etc/systemd/system/
@@ -71,6 +74,18 @@ systemctl daemon-reload
 systemctl enable --now msak-server.service quello-ingest.service
 systemctl enable --now quello-watchdog.timer quello-report.timer
 systemctl restart msak-server.service quello-ingest.service
+
+echo "== cron: reboot notice + hourly end-to-end endpoint check"
+install -m 644 "$HERE/cron/quello" /etc/cron.d/quello
+systemctl enable --now cron >/dev/null
+
+echo "== boot: never wait at the GRUB menu after a power loss"
+# After an unclean shutdown Ubuntu's GRUB shows its menu ("recordfail"), and on
+# some installs it waits there for a keypress, so the server never comes back.
+if command -v update-grub >/dev/null && [ -d /etc/default/grub.d ]; then
+  printf 'GRUB_RECORDFAIL_TIMEOUT=10\n' > /etc/default/grub.d/90-quello.cfg
+  update-grub >/dev/null 2>&1 || echo "   (update-grub failed; check /etc/default/grub.d/90-quello.cfg)"
+fi
 
 echo "== firewall"
 ufw allow OpenSSH >/dev/null
@@ -87,6 +102,9 @@ systemctl restart systemd-journald
 
 sleep 3
 systemctl --no-pager --lines=0 status msak-server quello-ingest || true
+echo
+echo "== end-to-end endpoint check (dry run)"
+/usr/local/lib/quello/endpoint-check.sh --dry-run || echo "!! endpoint check FAILED: see above"
 echo
 echo "Done. SPKI pin: sha256/$(cat /etc/quello/tls/pin.txt)"
 echo "Next: send a test alert:  sudo /usr/local/lib/quello/alert.sh 'test alert' 'hello'"

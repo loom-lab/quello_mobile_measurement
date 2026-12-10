@@ -4,4 +4,5 @@ Description=Quello watchdog: health checks, restarts, fleet staleness, email ale
 [Service]
 Type=oneshot
 EnvironmentFile=-/etc/quello/quello.env
-ExecStart=/usr/local/lib/quello/watchdog.sh
+# Shares a lock with the hourly endpoint check so they never restart services at once.
+ExecStart=/usr/bin/flock -w 300 /run/lock/quello-check.lock /usr/local/lib/quello/watchdog.sh

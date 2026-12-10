@@ -1,0 +1,15 @@
+# /etc/cron.d/quello: installed by server/deploy/install.sh. Edit the repo copy, then re-run install.sh.
+#
+# systemd (not cron) starts the services at boot and restarts them if they crash,
+# and quello-watchdog.timer checks them every 5 minutes. These jobs add:
+#   - at boot:   wait for the services, test the endpoint, email a reboot notice
+#   - hourly:    a real msak latency + throughput test and an HTTPS upload check,
+#                with automatic restart and email on failure
+# Both scripts log to syslog (journalctl -t quello-endpoint -t quello-boot) and
+# email through alert.sh, so cron's own mail is off.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=""
+
+@reboot    root  /usr/local/lib/quello/boot-check.sh
+17 * * * * root  /usr/local/lib/quello/endpoint-check.sh

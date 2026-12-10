@@ -41,7 +41,9 @@ Then finish the setup:
 |---|---|---|
 | Process crash | systemd `Restart=always`, 5 s backoff | — (silent unless repeated) |
 | Crash loop | `StartLimitBurst=5` in 10 min → `OnFailure=quello-alert@` | systemd gives up |
+| Reboot or power loss | Both services are enabled at boot (systemd). The `@reboot` job in `/etc/cron.d/quello` runs `boot-check.sh`. | every reboot: was the shutdown clean or abrupt, how long was the server down, does the endpoint pass |
 | Hung or broken service | `quello-watchdog.timer` (every 5 min) probes `/healthz`, the msak HTTP port and the UDP socket, and restarts up to 3× | a restart was needed, and again if the restarts fail |
+| Endpoint up but not measuring | The hourly cron job `endpoint-check.sh` (minute 17) runs a real msak latency test, a short throughput test and a pinned-key HTTPS check against `SERVER_IP`, the way a phone does. It restarts the failing service and tests again. | a restart was needed, and again if it still fails |
 | Host problems | the same watchdog checks disk space, NTP sync and certificate expiry | thresholds are crossed |
 | Phones | the same watchdog checks each phone's `.last_seen` against `STALE_HOURS` | a phone goes silent, and again when it recovers |
 | Whole server dead | the healthchecks.io dead-man's switch | the watchdog stops pinging |
@@ -51,11 +53,33 @@ Unresolved alerts repeat every `REALERT_HOURS`, and you get a "RECOVERED" email 
 
 Optional: turn on the kernel hardware watchdog so a hung kernel reboots itself. Set `RuntimeWatchdogSec=60s` in `/etc/systemd/system.conf`.
 
+### Surviving a power outage
+
+Software can only take over once the machine is running again. Two settings decide whether it does:
+
+1. **Power on when AC power returns.** This is a firmware setting, not something Linux controls. Reboot into the BIOS/UEFI setup and set **"Restore on AC Power Loss"** (also called "AC Recovery" or "After Power Failure") to **Power On**. On a server with a BMC you can set it from Linux instead:
+   ```bash
+   sudo ipmitool chassis policy always-on
+   ```
+   Test it once: shut the server down cleanly, pull the power cord, plug it back in, and check that it boots by itself.
+2. **Don't stop at the GRUB menu.** After an unclean shutdown, Ubuntu shows the boot menu, and on some installs it waits for a keypress. `install.sh` sets `GRUB_RECORDFAIL_TIMEOUT=10` so it boots on its own after 10 seconds.
+
+A UPS (uninterruptible power supply) rides through short outages and protects the disk from sudden power cuts. Phones keep everything locally during an outage and upload it when the server is back.
+
+The hourly check's results build up in `/var/lib/quello/endpoint-checks.jsonl`, one line per hour, which gives you a record of server uptime. To run the check by hand without restarting or emailing anything:
+```bash
+sudo /usr/local/lib/quello/endpoint-check.sh --dry-run
+```
+Its test runs show up in msak-server's archive with measurement IDs starting `selfcheck-`; exclude them from analysis.
+
+The server checks itself, so it cannot tell when the *campus firewall* blocks the phones. Phone staleness alerts catch that indirectly. For a direct check, add a free external port monitor (such as UptimeRobot) on TCP 8443.
+
 Useful commands:
 ```bash
 systemctl status msak-server quello-ingest
 journalctl -u quello-ingest -f
-journalctl -t quello-watchdog -t quello-alert --since today
+journalctl -t quello-watchdog -t quello-endpoint -t quello-boot -t quello-alert --since today
+tail -n 24 /var/lib/quello/endpoint-checks.jsonl
 python3 /usr/local/lib/quello/fleet_report.py --hours 6
 ```
 
